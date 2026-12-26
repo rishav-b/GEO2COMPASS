@@ -978,7 +978,6 @@ def fetch_hgnc_table() -> pd.DataFrame:
     return df[["hgnc_id", "symbol", "prev_symbol", "alias_symbol"]]
  
 def gene_convert(gpl_df, gse, best_col, symbol_col):
-    print("HALLUCINATION")
     for gpl_name, gpl in getattr(gse, "gpls", {}).items():
         try:
             species = gpl.metadata.get('organism', [])[0]
@@ -1004,7 +1003,6 @@ def gene_convert(gpl_df, gse, best_col, symbol_col):
         species = "hsapiens"
         numeric_namespace = "ENSEMBL"
     if (bool(re.match(r"^ENSMUSG\d{11}(\.\d+)?$", id))):
-        print("NO RETURN")
         target_namespace = "MGI"
         species = "mmusculus"
         numeric_namespace = "ENSEMBL"
@@ -1020,7 +1018,6 @@ def gene_convert(gpl_df, gse, best_col, symbol_col):
             .str.replace(r"_at$", "", regex=True)
             .str.replace(r"\.\d+$", "", regex=True)
         )
-        print("SUIATSU")
         print(gpl_df["new_id_col"].head())
         if (str(gpl_df[best_col].iloc[0]).strip()[:3].lower() == "eg:"):
             gpl_df["new_id_col"] = gpl_df[best_col].astype(str).str.split(':').str[1]
@@ -1516,11 +1513,17 @@ def _build_matrix_from_flat_files(url_bytes, file_meta):
                     sr = detect_delimiter(_peek(plain))
                     print(f"******{meta.filename}\n{sr}")
 
-                    df = pd.read_csv(
-                        plain, sep=sr[0],
-                        lineterminator=sr[1],
-                        index_col=0, on_bad_lines="skip",
-                    )
+                    if len(sr[1].encode("unicode_escape").decode().split("\\")[1:]) > 1:
+                        df = pd.read_csv(
+                            plain, sep=sr[0],
+                            index_col=0, on_bad_lines="skip",
+                        )
+                    else:
+                        df = pd.read_csv(
+                            plain, sep=sr[0],
+                            lineterminator=sr[1],
+                            index_col=0, on_bad_lines="skip",
+                        )
 
                 numeric_cols = df.select_dtypes(include=[np.number]).columns
                 df[numeric_cols] = df[numeric_cols].apply(pd.to_numeric, downcast="float")
@@ -1692,11 +1695,9 @@ def fetch_and_normalize(
         gc.collect()
  
         if counts_df.empty:
-            print("NARWHALS")
             return None
  
         if counts_df.size > MAX_MATRIX_CELLS:
-            print("NARWHALS 2.0")
             print(f"    Skipping {c.filename}: {counts_df.size:,} cells exceeds "
                   f"{MAX_MATRIX_CELLS:,}-cell limit")
             return None
